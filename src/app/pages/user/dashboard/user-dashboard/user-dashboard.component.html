@@ -1,0 +1,139 @@
+<div class="dash-container">
+  <header>
+    <div class="user-welcome">
+      <i class="fas fa-user-circle"></i>
+      <div class="welcome-text">
+        <h2>Olá, {{ nomeUsuario }}</h2>
+        <small class="access-info">
+          Acesso em: {{ dataHoraAcesso | date:'dd/MM/yyyy' }} às {{ dataHoraAcesso | date:'HH:mm:ss' }}
+        </small>
+      </div>
+    </div>
+    <button (click)="sair()" class="btn-sair">Sair</button>
+  </header>
+
+  <section class="saldo-card">
+    <div class="saldo-info">
+      <span>Saldo Disponível</span>
+      <h2>{{ saldo | currency:'BRL' }}</h2>
+    </div>
+    <div class="conta-tag">Conta: {{ numeroConta }}</div>
+  </section>
+
+  <section class="acoes-grid">
+    <button (click)="abrirModal('sacar')" class="btn-acao">
+      <i class="fas fa-money-bill-wave"></i> Sacar
+    </button>
+    <button (click)="abrirModal('depositar')" class="btn-acao">
+      <i class="fas fa-piggy-bank"></i> Depositar
+    </button>
+    <button (click)="abrirModal('transferir')" class="btn-acao">
+      <i class="fas fa-exchange-alt"></i> Transferir
+    </button>
+  </section>
+
+  <section class="extrato-section">
+    <div class="extrato-header">
+      <h3><i class="fas fa-list-ul"></i> Histórico de Lançamentos</h3>
+
+      <button (click)="gerarExtratoPDF()" class="btn-pdf-user" *ngIf="transacoesAgrupadas.length > 0">
+        <i class="fas fa-file-pdf"></i> Baixar Extrato (PDF)
+      </button>
+    </div>
+
+    <div class="filtros-box p-3 mb-3 bg-white shadow-sm rounded">
+      <div class="row g-3 align-items-end">
+
+        <div class="col-md-3">
+          <label class="small fw-bold">Escolha o Período</label>
+          <select class="form-select" [(ngModel)]="periodoSelecionado" (change)="definirPeriodo()">
+            <option value="3">Últimos 3 dias</option>
+            <option value="7">Última Semana</option>
+            <option value="15">Última Quinzena</option>
+            <option value="30">Último Mês</option>
+            <option value="personalizado">Período Personalizado</option>
+          </select>
+        </div>
+
+        <ng-container *ngIf="periodoSelecionado === 'personalizado'">
+          <div class="col-md-2 fade-in">
+            <label class="small fw-bold">Data Inicial</label>
+            <input type="date" class="form-control" [(ngModel)]="filtroDataInicio">
+          </div>
+          <div class="col-md-2 fade-in">
+            <label class="small fw-bold">Data Final</label>
+            <input type="date" class="form-control" [(ngModel)]="filtroDataFim">
+          </div>
+        </ng-container>
+
+        <div class="col-md-2">
+          <label class="small fw-bold">Operação</label>
+          <select class="form-select" [(ngModel)]="filtroTipo">
+            <option value="">Todas</option>
+            <option value="SAQUE">Saques</option>
+            <option value="DEPOSITO">Depósitos</option>
+            <option value="TRANSFERENCIA ENVIADA">Transferências Enviadas (Saída)</option>
+            <option value="TRANSFERENCIA RECEBIDA">Transferências Recebidas (Entrada)</option>
+          </select>
+        </div>
+
+        <div [ngClass]="periodoSelecionado === 'personalizado' ? 'col-md-3' : 'col-md-7'" class="d-flex gap-2">
+          <button class="btn btn-primary w-100" (click)="aplicarFiltros()">
+            <i class="fas fa-search"></i> Filtrar
+          </button>
+          <button class="btn btn-outline-secondary w-100" (click)="limparFiltros()">
+            <i class="fas fa-sync-alt"></i> Limpar
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="tabela-scroll">
+      <table class="table-excel">
+        <thead>
+          <tr>
+            <th>Movimentação</th>
+            <th>Data/Hora</th>
+            <th>Descrição da Operação</th>
+            <th class="valor-header">Valor</th>
+          </tr>
+        </thead>
+
+        <tbody *ngFor="let grupo of transacoesAgrupadas">
+
+          <tr *ngFor="let t of grupo.transacoes" class="fade-in">
+            <td><small class="id-tag">#{{ t.id }}</small></td>
+            <td>{{ t.dataHora | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ t.tipo }}</td>
+            <td class="valor-celula" [ngClass]="getCorOperacao(t.tipo)">
+              {{ isSaida(t.tipo) ? '-' : '+' }} {{ t.valor | currency:'BRL' }}
+            </td>
+          </tr>
+
+          <tr class="linha-total-dia">
+            <td colspan="3" class="txt-fechamento">FECHAMENTO DO DIA ({{ grupo.data }})</td>
+            <td class="txt-right">{{ grupo.totalDia | currency:'BRL' }}</td>
+          </tr>
+        </tbody>
+
+        <tr *ngIf="transacoesAgrupadas.length === 0">
+          <td colspan="4" class="empty-state">
+            <div class="empty-content">
+              <i class="fas fa-receipt"></i>
+              <p>Nenhuma movimentação encontrada.</p>
+            </div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="fechamento-geral" *ngIf="transacoesAgrupadas.length > 0">
+        <div class="total-label">SALDO TOTAL DISPONÍVEL EM CONTA</div>
+        <div class="total-destaque">
+          <h2>{{ saldo | currency:'BRL' }}</h2>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
